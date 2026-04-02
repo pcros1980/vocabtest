@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VocabQuiz — TESOL</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --amber: #d4890a;
+    --amber-light: #f5c45e;
+    --amber-pale: #fdf3d9;
+    --green: #3a7d44;
+    --green-pale: #e8f5eb;
+    --red: #c0392b;
+    --red-pale: #fdecea;
+    --muted: #7a6e5c;
+    --border: #c8bda6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(212,137,10,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(58,125,68,0.06) 0%, transparent 50%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  header h1 span {
+    color: var(--amber);
+    font-style: italic;
+  }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    padding: 1.8rem;
+    width: 100%;
+    max-width: 680px;
+    box-shadow: 4px 4px 0 var(--cream);
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 2rem;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 0;
+  }
+
+  .tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.55rem 1rem;
+    border: 1.5px solid transparent;
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    position: relative;
+    bottom: -1.5px;
+    transition: color 0.15s, background 0.15s;
+  }
+
+  .tab.active {
+    border-color: var(--border);
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── WORD LIST EDITOR ── */
+  .editor-hint {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    padding: 0.8rem;
+    background: var(--amber-pale);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .editor-hint code {
+    background: rgba(0,0,0,0.07);
+    padding: 0.1em 0.4em;
+    border-radius: 2px;
+    font-size: 0.9em;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 200px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    padding: 0.9rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--cream);
+    color: var(--ink);
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  textarea:focus { border-color: var(--amber); }
+
+  .editor-actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.55rem 1.1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.12s;
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .btn:hover { background: var(--cream); }
+
+  .btn-primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #b8760a; border-color: #b8760a; }
+
+  .btn-sm {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.7rem;
+  }
+
+  .word-count {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-left: auto;
+  }
+
+  /* ── WORD TABLE PREVIEW ── */
+  .word-table-wrap {
+    margin-top: 1.2rem;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  th {
+    background: var(--cream);
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-size: 0.68rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1.5px solid var(--border);
+    position: sticky;
+    top: 0;
+  }
+
+  td {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--cream);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--amber-pale); }
+
+  .word-term { font-weight: 500; }
+
+  /* ── QUIZ PANEL ── */
+  .quiz-setup {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--cream);
+    border-radius: 3px;
+    align-items: center;
+  }
+
+  .quiz-setup label {
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  select {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    padding: 0.45rem 0.7rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:focus { border-color: var(--amber); }
+
+  /* ── QUIZ QUESTION ── */
+  #quiz-area { animation: fadeSlide 0.3s ease; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--cream);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--amber);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .question-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+
+  .question-text {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.4rem, 4vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  .question-hint {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Multiple choice options */
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+  }
+
+  @media (max-width: 500px) { .options { grid-template-columns: 1fr; } }
+
+  .option-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.12s;
+    line-height: 1.4;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: var(--amber-pale);
+    border-color: var(--amber);
+  }
+
+  .option-btn.correct {
+    background: var(--green-pale);
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .option-btn.incorrect {
+    background: var(--red-pale);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  /* Text input answer */
+  .text-answer-wrap {
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .text-answer-wrap input {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    padding: 0.65rem 0.9rem;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    background: var(--cream);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .text-answer-wrap input:focus { border-color: var(--amber); }
+  .text-answer-wrap input.correct { border-color: var(--green); background: var(--green-pale); }
+  .text-answer-wrap input.incorrect { border-color: var(--red); background: var(--red-pale); }
+
+  .feedback {
+    min-height: 1.6rem;
+    font-size: 0.8rem;
+    margin-bottom: 0.9rem;
+    font-weight: 500;
+  }
+
+  .feedback.correct { color: var(--green); }
+  .feedback.incorrect { color: var(--red); }
+
+  /* ── RESULTS ── */
+  .results {
+    text-align: center;
+    padding: 1rem 0;
+    animation: fadeSlide 0.4s ease;
+  }
+
+  .results-score {
+    font-family: 'Fraunces', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--amber);
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .results-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .results-message {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    margin-bottom: 1.5rem;
+    color: var(--ink);
+  }
+
+  .results-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-bottom: 1.8rem;
+    font-size: 0.78rem;
+  }
+
+  .results-breakdown div span {
+    display: block;
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+
+  .correct-count span { color: var(--green); }
+  .incorrect-count span { color: var(--red); }
+
+  .no-words {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-style: italic;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--cream); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Vocab<span>Quiz</span></h1>
+  <p>TESOL Vocabulary Practice</p>
+</header>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('words')">Word List</button>
+    <button class="tab" onclick="switchTab('quiz')">Quiz</button>
+  </div>
+
+  <!-- WORD LIST PANEL -->
+  <div class="panel active" id="panel-words">
+    <div class="editor-hint">
+      Enter words one per line. Use a comma or tab to separate <code>word, definition</code> (optional).
+      You can also paste a CSV with two columns. Example:<br>
+      <code>resilient, able to recover quickly from difficulties</code><br>
+      <code>ambiguous</code> &nbsp;← definition optional
+    </div>
+    <textarea id="word-input" placeholder="Type or paste your word list here...
+e.g.
+ambiguous, having more than one possible meaning
+eloquent, fluent or persuasive in speaking
+persevere, continue despite difficulty
+tenacious
+diligent, showing careful effort"></textarea>
+    <div class="editor-actions">
+      <button class="btn btn-primary" onclick="parseWords()">Load Words</button>
+      <button class="btn" onclick="clearWords()">Clear</button>
+      <button class="btn" onclick="loadSample()">Load Sample</button>
+      <span class="word-count" id="word-count">0 words loaded</span>
+    </div>
+    <div id="word-preview"></div>
+  </div>
+
+  <!-- QUIZ PANEL -->
+  <div class="panel" id="panel-quiz">
+    <div class="quiz-setup">
+      <label>Mode:</label>
+      <select id="quiz-mode">
+        <option value="mc-def">Word → Definition (multiple choice)</option>
+        <option value="mc-word">Definition → Word (multiple choice)</option>
+        <option value="type-word">Definition → Type the word</option>
+        <option value="type-def">Word → Type the definition</option>
+      </select>
+      <label style="margin-left:0.5rem">Questions:</label>
+      <select id="quiz-count">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="15">15</option>
+        <option value="all">All</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="startQuiz()">Start</button>
+    </div>
+    <div id="quiz-area"></div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let words = []; // [{term, definition}]
+let quizWords = [];
+let currentQ = 0;
+let score = 0;
+let answered = false;
+
+// ── TABS ──
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['words','quiz'][i] === name);
+  });
+  document.querySelectorAll('.panel').forEach((p, i) => {
+    p.classList.toggle('active', ['panel-words','panel-quiz'][i] === `panel-${name}`);
+  });
+  if (name === 'quiz') renderQuizIdle();
+}
+
+// ── WORD PARSING ──
+function parseWords() {
+  const raw = document.getElementById('word-input').value.trim();
+  if (!raw) { alert('Please enter some words first.'); return; }
+
+  words = [];
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    // Split on first comma or tab
+    const sep = line.search(/[,\t]/);
+    if (sep !== -1) {
+      const term = line.slice(0, sep).trim();
+      const def  = line.slice(sep + 1).trim();
+      if (term) words.push({ term, definition: def || '' });
+    } else {
+      words.push({ term: line.trim(), definition: '' });
+    }
+  }
+
+  updateWordCount();
+  renderWordTable();
+}
+
+function clearWords() {
+  document.getElementById('word-input').value = '';
+  words = [];
+  updateWordCount();
+  document.getElementById('word-preview').innerHTML = '';
+}
+
+function loadSample() {
+  document.getElementById('word-input').value =
+`ambiguous, having more than one possible meaning
+eloquent, fluent and persuasive in speaking or writing
+persevere, continue in a course of action despite difficulty
+tenacious, holding firmly to something; not giving up easily
+diligent, showing steady and careful effort in work
+resilient, able to recover quickly from difficulties
+meticulous, showing great attention to detail
+pragmatic, dealing with things practically rather than ideally
+verbose, using more words than needed; wordy
+coherent, logical and consistent; easy to understand`;
+  parseWords();
+}
+
+function updateWordCount() {
+  document.getElementById('word-count').textContent = `${words.length} word${words.length !== 1 ? 's' : ''} loaded`;
+}
+
+function renderWordTable() {
+  const wrap = document.getElementById('word-preview');
+  if (!words.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `
+    <div class="word-table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Word</th><th>Definition</th></tr></thead>
+        <tbody>
+          ${words.map((w,i) => `<tr>
+            <td>${i+1}</td>
+            <td class="word-term">${esc(w.term)}</td>
+            <td>${esc(w.definition) || '<span style="color:var(--muted);font-style:italic">—</span>'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+// ── QUIZ ──
+function renderQuizIdle() {
+  const area = document.getElementById('quiz-area');
+  if (!words.length) {
+    area.innerHTML = `<div class="no-words">No words loaded yet.<br>Go to the <strong>Word List</strong> tab to add your vocabulary.</div>`;
+  } else {
+    area.innerHTML = `<div class="no-words" style="font-style:normal">
+      <strong>${words.length}</strong> word${words.length !== 1 ? 's' : ''} ready.<br>
+      <span style="font-style:italic;font-size:0.78rem">Choose a mode and hit Start.</span>
+    </div>`;
+  }
+}
+
+function startQuiz() {
+  if (!words.length) {
+    alert('Please load a word list first (Word List tab).');
+    switchTab('words');
+    return;
+  }
+
+  const mode = document.getElementById('quiz-mode').value;
+  const countVal = document.getElementById('quiz-count').value;
+
+  // Need definitions for certain modes
+  const needsDef = ['mc-def', 'mc-word', 'type-word', 'type-def'];
+  let pool = words;
+  if (mode !== 'type-def') {
+    // For modes that show definition, filter words that have one
+    const withDef = words.filter(w => w.definition);
+    if (withDef.length < 2 && (mode === 'mc-def' || mode === 'mc-word')) {
+      alert('Please add definitions to your words for this mode (at least 4 recommended).');
+      return;
+    }
+    if (mode !== 'type-word' || withDef.length) pool = withDef.length ? withDef : words;
+  }
+
+  const shuffled = shuffle([...pool]);
+  const count = countVal === 'all' ? shuffled.length : Math.min(parseInt(countVal), shuffled.length);
+  quizWords = shuffled.slice(0, count);
+  currentQ = 0;
+  score = 0;
+  answered = false;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const mode = document.getElementById('quiz-mode').value;
+  const q = quizWords[currentQ];
+  const area = document.getElementById('quiz-area');
+  const pct = (currentQ / quizWords.length) * 100;
+
+  let promptLabel, promptText, hintText = '';
+
+  if (mode === 'mc-def' || mode === 'type-def') {
+    promptLabel = 'What does this word mean?';
+    promptText = q.term;
+  } else {
+    promptLabel = 'Which word matches this definition?';
+    promptText = q.definition || q.term;
+    if (!q.definition) hintText = '(no definition — type the word as shown)';
+  }
+
+  let inputHTML = '';
+  if (mode === 'mc-def' || mode === 'mc-word') {
+    const field = mode === 'mc-def' ? 'definition' : 'term';
+    const correct = q[field] || q.term;
+    const distractors = getDistractors(q, field, 3);
+    const options = shuffle([correct, ...distractors]);
+    inputHTML = `<div class="options">
+      ${options.map(opt => `<button class="option-btn" onclick="checkMC(this,'${esc(correct)}','${esc(opt)}')">${esc(opt)}</button>`).join('')}
+    </div>`;
+  } else {
+    const placeholder = mode === 'type-word' ? 'Type the word...' : 'Type the definition...';
+    inputHTML = `<div class="text-answer-wrap">
+      <input type="text" id="type-input" placeholder="${placeholder}" onkeydown="if(event.key==='Enter') checkTyped()">
+      <button class="btn btn-primary btn-sm" onclick="checkTyped()">Check</button>
+    </div>`;
+  }
+
+  area.innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="question-label">Question ${currentQ + 1} of ${quizWords.length}</div>
+    <div class="question-text">${esc(promptText)}</div>
+    ${hintText ? `<div class="question-hint">${hintText}</div>` : ''}
+    ${inputHTML}
+    <div class="feedback" id="feedback"></div>
+    <button class="btn" id="next-btn" style="display:none" onclick="nextQuestion()">Next →</button>
+  `;
+
+  if (mode === 'type-word' || mode === 'type-def') {
+    setTimeout(() => document.getElementById('type-input')?.focus(), 50);
+  }
+  answered = false;
+}
+
+function checkMC(btn, correct, chosen) {
+  if (answered) return;
+  answered = true;
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    if (b.textContent.trim() === correct) b.classList.add('correct');
+  });
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    setFeedback('✓ Correct!', 'correct');
+    score++;
+  } else {
+    btn.classList.add('incorrect');
+    setFeedback(`✗ The answer was: ${correct}`, 'incorrect');
+  }
+  showNext();
+}
+
+function checkTyped() {
+  if (answered) return;
+  const mode = document.getElementById('quiz-mode').value;
+  const input = document.getElementById('type-input');
+  const q = quizWords[currentQ];
+  const correct = (mode === 'type-word' ? q.term : q.definition) || q.term;
+  const given = input.value.trim();
+  if (!given) return;
+  answered = true;
+  input.disabled = true;
+
+  const match = given.toLowerCase() === correct.toLowerCase();
+  // Loose match: contains most of the answer
+  const close = !match && correct.toLowerCase().includes(given.toLowerCase()) && given.length > 3;
+
+  if (match || close) {
+    input.classList.add('correct');
+    setFeedback(match ? '✓ Correct!' : '✓ Close enough!', 'correct');
+    score++;
+  } else {
+    input.classList.add('incorrect');
+    setFeedback(`✗ Answer: ${correct}`, 'incorrect');
+  }
+  showNext();
+}
+
+function setFeedback(msg, type) {
+  const fb = document.getElementById('feedback');
+  fb.textContent = msg;
+  fb.className = `feedback ${type}`;
+}
+
+function showNext() {
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= quizWords.length) {
+    renderResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function renderResults() {
+  const pct = Math.round((score / quizWords.length) * 100);
+  const messages = [
+    [90, "Outstanding work! 🌟"],
+    [70, "Well done — keep it up!"],
+    [50, "Good effort. Review and try again!"],
+    [0,  "Keep practising — you'll get there!"]
+  ];
+  const msg = messages.find(([min]) => pct >= min)[1];
+
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="results">
+      <div class="results-score">${pct}%</div>
+      <div class="results-label">Final Score</div>
+      <div class="results-message">${msg}</div>
+      <div class="results-breakdown">
+        <div class="correct-count"><span>${score}</span> correct</div>
+        <div class="incorrect-count"><span>${quizWords.length - score}</span> incorrect</div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()" style="margin-right:0.5rem">Try Again</button>
+      <button class="btn" onclick="switchTab('words')">Edit Words</button>
+    </div>`;
+}
+
+// ── HELPERS ──
+function getDistractors(q, field, n) {
+  const others = words.filter(w => w !== q && w[field]);
+  const shuffled = shuffle(others).slice(0, n);
+  // Pad if not enough words
+  while (shuffled.length < n) shuffled.push({ term: '—', definition: '—' });
+  return shuffled.map(w => w[field]);
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ── INIT ──
+renderQuizIdle();
+</script>
+</body>
+</html>
